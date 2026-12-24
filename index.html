@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rose Laboratory Unani - Multi-User</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;700;800&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f5f3f4; --surface:#ffffff; --ink:#221a1d; --muted:#6d6166; --line:#e4dcdf;
+  --brand:#9e1b32; --brand-ink:#ffffff; --brand-soft:#f8e8eb; --stitch:#f0c9a0;
+  --good:#0d7454; --warn:#8f5300; --warn-soft:#fdf0d9; --bad:#b3202a;
+  --display:"Anek Bangla","Hind Siliguri",system-ui,sans-serif;
+  --body:"Hind Siliguri","Anek Bangla",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151113; --surface:#211a1d; --ink:#f3ecee; --muted:#ab9fa4; --line:#3a2f34;
+  --brand:#b9304a; --brand-ink:#ffffff; --brand-soft:#37212a; --stitch:#f0c9a0;
+  --good:#55c9a0; --warn:#eab04d; --warn-soft:#3a2c14; --bad:#ff8a8f; color-scheme:dark }}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:var(--brand);color:var(--brand-ink);padding-block:12px}
+.cover{border:2px dashed var(--stitch);border-radius:6px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font:800 1.35rem/1.15 var(--display);margin:0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;color:var(--muted);text-decoration:none;font:700 .8rem var(--display)}
+nav a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current="page"]{color:var(--brand);background:var(--brand-soft)}
+main{padding-block:16px 96px}
+section[data-view]{display:flex;flex-direction:column;gap:14px}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font:700 1.15rem var(--display);margin:0 0 10px}
+.big{font:800 clamp(2rem,8vw,3rem)/1.1 var(--display);font-variant-numeric:tabular-nums}
+.label{color:var(--muted);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.stats b{display:block;font:700 1.1rem var(--display)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600}
+button.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+button.danger{color:var(--bad)}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.full{grid-column:1/-1}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.num{font:700 1.05rem var(--display);text-align:right}
+.tag{border-radius:99px;padding:1px 10px;font-size:.8rem;font-weight:600;background:var(--warn-soft);color:var(--warn)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600}
+.admin-bar{background:var(--warn-soft);color:var(--warn);padding:8px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+
+<div id="adminPanel" class="admin-bar" hidden>
+  <span>ADMIN MODE</span>
+  <select id="userPicker" style="width:auto;min-height:30px;padding:2px 8px"></select>
+</div>
+
+<header id="appHeader" hidden><div class="wrap"><div class="cover">
+  <div><h1 id="shopName">Rose Laboratory</h1><div id="userRole" class="label" style="color:white;opacity:0.8"></div></div>
+  <button id="logoutBtn" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3)">Logout</button>
+</div></div></header>
+
+<nav id="appNav" hidden>
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg>Home</a>
+  <a href="#sell"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Sell</a>
+  <a href="#stock"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Stock</a>
+  <a href="#sales"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Sales</a>
+  <a href="#admin" id="navAdmin" hidden><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Admin</a>
+  <a href="#backup"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Setup</a>
+</nav>
+
+<main id="appMain" hidden><div class="wrap">
+  <section data-view="home">
+    <div class="sheet">
+      <div class="label">Total sales this month</div>
+      <div class="big" id="mTotal">0</div>
+      <div class="stats">
+        <div><b id="mGross">0</b><span>Gross</span></div>
+        <div><b id="mComm">0</b><span>Comm.</span></div>
+      </div>
+    </div>
+    <div class="sheet">
+      <h2>Stock Status</h2>
+      <ul class="list" id="homeStock"></ul>
+    </div>
+  </section>
+
+  <section data-view="sell">
+    <div class="sheet">
+      <h2>New Sale</h2>
+      <form id="saleForm">
+        <label class="full">Product<select id="fProduct"></select></label>
+        <label>Qty<input id="fQty" type="number" value="1"></label>
+        <label>Price<input id="fPrice" type="number"></label>
+        <label>Comm %<input id="fComm" type="number" placeholder="0"></label>
+        <button class="primary full" type="submit">Save Sale</button>
+      </form>
+    </div>
+  </section>
+
+  <section data-view="stock">
+    <div class="sheet">
+      <h2>Add/Update Product</h2>
+      <form id="productForm">
+        <label class="full">Product Name<input id="pName" placeholder="e.g. R-Vit"></label>
+        <label>Price<input id="pPrice" type="number"></label>
+        <label>Stock<input id="pStock" type="number"></label>
+        <button class="primary full" type="submit">Save Product</button>
+      </form>
+      <ul class="list" id="productList" style="margin-top:20px"></ul>
+    </div>
+  </section>
+
+  <section data-view="sales">
+    <div class="sheet">
+      <h2>Recent Sales</h2>
+      <ul class="list" id="salesList"></ul>
+    </div>
+  </section>
+
+  <section data-view="admin">
+    <div class="sheet">
+      <h2>User Management</h2>
+      <form id="userForm">
+        <label>Username<input id="uName" required></label>
+        <label>Password<input id="uPass" type="password" required></label>
+        <button class="primary full" type="submit">Create User</button>
+      </form>
+      <ul class="list" id="userList" style="margin-top:20px"></ul>
+    </div>
+  </section>
+
+  <section data-view="backup">
+    <div class="sheet">
+      <h2>Settings</h2>
+      <form id="settingsForm">
+        <label class="full">Shop Name<input id="setShop"></label>
+        <label>Currency<input id="setCur"></label>
+        <button class="primary full" type="submit">Save Settings</button>
+      </form>
+    </div>
+  </section>
+</div></main>
+
+<section id="loginView" style="height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)">
+  <div class="sheet" style="width:min(90vw,360px)">
+    <h2 style="text-align:center">Rose Laboratory Login</h2>
+    <form id="loginForm" style="display:flex;flex-direction:column">
+      <label>Username<input id="lUser" required></label>
+      <label>Password<input id="lPass" type="password" required></label>
+      <button class="primary" type="submit" style="margin-top:10px">Login</button>
+      <p id="loginError" style="color:var(--bad);font-weight:600;font-size:0.9rem;text-align:center" hidden></p>
+    </form>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let viewAsId = null;
+let state = { products: {}, sales: {}, settings: {} };
+
+async function api(path, method = 'GET', body = null) {
+  const options = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) options.body = JSON.stringify(body);
+  const res = await fetch(path, options);
+  if (res.status === 401 && !path.includes('/login')) {
+    showLogin();
+    return null;
+  }
+  return res.json();
+}
+
+async function loadData() {
+  const path = viewAsId ? `/api/data?viewAs=${viewAsId}` : '/api/data';
+  const data = await api(path);
+  if (data) {
+    state = data;
+    render();
+  }
+}
+
+function render() {
+  $('shopName').textContent = state.settings.shop || 'Rose Laboratory';
+  $('userRole').textContent = currentUser.role === 'admin' ? (viewAsId ? `Viewing: ${viewAsId}` : 'Administrator') : 'User';
+
+  // Home Stats
+  const sales = Object.values(state.sales).flatMap(d => Object.values(d.items));
+  const total = sales.reduce((t, s) => t + (s.qty * s.price * (1 - (s.commission || 0)/100)), 0);
+  const gross = sales.reduce((t, s) => t + (s.qty * s.price), 0);
+  $('mTotal').textContent = state.settings.currency + total.toFixed(2);
+  $('mGross').textContent = state.settings.currency + gross.toFixed(2);
+  $('mComm').textContent = state.settings.currency + (gross - total).toFixed(2);
+
+  // Home Stock
+  $('homeStock').innerHTML = Object.entries(state.products).map(([id, p]) =>
+    `<li><span>${p.name}</span><span class="num">${p.stock} left</span></li>`).join('') || '<li>No stock</li>';
+
+  // Sell Form Products
+  $('fProduct').innerHTML = '<option value="">Select Product</option>' +
+    Object.entries(state.products).map(([id, p]) => `<option value="${id}">${p.name} (${p.stock})</option>`).join('');
+
+  // Stock List
+  $('productList').innerHTML = Object.entries(state.products).map(([id, p]) =>
+    `<li><div><b>${p.name}</b><br><small>${state.settings.currency}${p.sell} · ${p.stock} in stock</small></div>
+     <button class="danger" onclick="deleteProduct('${id}')">Del</button></li>`).join('');
+
+  // Sales List
+  $('salesList').innerHTML = Object.values(state.sales).flatMap(d => Object.entries(d.items).map(([id, s]) =>
+    `<li><div><b>${s.name}</b><br><small>${s.qty} × ${s.price} · ${s.date}</small></div>
+     <div class="num">${state.settings.currency}${(s.qty * s.price).toFixed(2)}</div></li>`)).join('') || '<li>No sales</li>';
+
+  if (currentUser.role === 'admin' && location.hash === '#admin') renderAdmin();
+}
+
+async function renderAdmin() {
+  const users = await api('/api/admin/users');
+  if (users) {
+    $('userList').innerHTML = users.map(u =>
+      `<li><span>${u.username} (${u.role})</span>
+       <div>
+         <button onclick="viewUser('${u.id}')">View</button>
+         ${u.id !== 'admin' ? `<button class="danger" onclick="deleteUser('${u.id}')">Del</button>` : ''}
+       </div></li>`).join('');
+
+    $('userPicker').innerHTML = '<option value="">My Account</option>' +
+      users.filter(u => u.id !== currentUser.id).map(u => `<option value="${u.id}">${u.username}</option>`).join('');
+    $('userPicker').value = viewAsId || "";
+  }
+}
+
+function viewUser(id) {
+  viewAsId = id === currentUser.id ? null : id;
+  loadData();
+  location.hash = '#home';
+}
+
+async function deleteUser(id) {
+  if (confirm('Delete this user and all their data?')) {
+    await api(`/api/admin/users/${id}`, 'DELETE');
+    renderAdmin();
+  }
+}
+
+async function deleteProduct(id) {
+  if (confirm('Delete product?')) {
+    await api(`/api/products/${id}`, 'DELETE');
+    loadData();
+  }
+}
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const res = await api('/api/login', 'POST', { username: $('lUser').value, password: $('lPass').value });
+  if (res && !res.error) {
+    currentUser = res;
+    showApp();
+  } else {
+    $('loginError').textContent = res?.error || 'Login failed';
+    $('loginError').hidden = false;
+  }
+};
+
+$('logoutBtn').onclick = async () => {
+  await api('/api/logout', 'POST');
+  showLogin();
+};
+
+$('saleForm').onsubmit = async e => {
+  e.preventDefault();
+  const pid = $('fProduct').value;
+  const p = state.products[pid];
+  const sale = {
+    pid, name: p.name,
+    qty: +$('fQty').value,
+    price: +$('fPrice').value,
+    commission: +$('fComm').value || 0,
+    date: new Date().toISOString().split('T')[0],
+    at: Date.now()
+  };
+  await api(`/api/sales/${sale.date}/${Date.now()}`, 'POST', sale);
+  await api(`/api/products/${pid}`, 'POST', { ...p, stock: p.stock - sale.qty });
+  loadData();
+  $('saleForm').reset();
+};
+
+$('productForm').onsubmit = async e => {
+  e.preventDefault();
+  const id = Date.now().toString(36);
+  const p = { name: $('pName').value, sell: +$('pPrice').value, stock: +$('pStock').value };
+  await api(`/api/products/${id}`, 'POST', p);
+  loadData();
+  $('productForm').reset();
+};
+
+$('userForm').onsubmit = async e => {
+  e.preventDefault();
+  await api('/api/admin/users', 'POST', { username: $('uName').value, password: $('uPass').value });
+  $('userForm').reset();
+  renderAdmin();
+};
+
+$('settingsForm').onsubmit = async e => {
+  e.preventDefault();
+  const s = { ...state.settings, shop: $('setShop').value, currency: $('setCur').value };
+  await api('/api/settings', 'POST', s);
+  loadData();
+};
+
+$('userPicker').onchange = e => {
+  viewAsId = e.target.value || null;
+  loadData();
+};
+
+function showLogin() {
+  $('loginView').hidden = false;
+  $('appHeader').hidden = $('appNav').hidden = $('appMain').hidden = $('adminPanel').hidden = true;
+}
+
+function showApp() {
+  $('loginView').hidden = true;
+  $('appHeader').hidden = $('appNav').hidden = $('appMain').hidden = false;
+  if (currentUser.role === 'admin') {
+    $('navAdmin').hidden = false;
+    $('adminPanel').hidden = false;
+  }
+  loadData();
+}
+
+function route() {
+  const hash = location.hash || '#home';
+  document.querySelectorAll('section[data-view]').forEach(s => s.hidden = '#' + s.dataset.view !== hash);
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === hash));
+  if (hash === '#admin') renderAdmin();
+}
+
+window.onhashchange = route;
+
+async function init() {
+  const user = await api('/api/me');
+  if (user) {
+    currentUser = user;
+    showApp();
+    route();
+  } else {
+    showLogin();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
